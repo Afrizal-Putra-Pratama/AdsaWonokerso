@@ -45,45 +45,15 @@ export const AuthProvider = ({ children }) => {
             setUser(parsedUser);
           } else {
             console.warn('⚠️ Token mismatch on load - clearing session');
-            
-            // Save remember me data before clear
-            const savedUsername = localStorage.getItem('remembered_username');
-            const savedPhone = localStorage.getItem('remembered_phone');
-            
-            localStorage.clear();
-            sessionStorage.clear();
-            
-            // Restore remember me data
-            if (savedUsername) localStorage.setItem('remembered_username', savedUsername);
-            if (savedPhone) localStorage.setItem('remembered_phone', savedPhone);
+            clearSessionPreserveRememberMe();
           }
         } else {
           console.warn('⚠️ Invalid token format - clearing session');
-          
-          // Save remember me data before clear
-          const savedUsername = localStorage.getItem('remembered_username');
-          const savedPhone = localStorage.getItem('remembered_phone');
-          
-          localStorage.clear();
-          sessionStorage.clear();
-          
-          // Restore remember me data
-          if (savedUsername) localStorage.setItem('remembered_username', savedUsername);
-          if (savedPhone) localStorage.setItem('remembered_phone', savedPhone);
+          clearSessionPreserveRememberMe();
         }
       } catch (e) {
         console.error('❌ Session load error:', e);
-        
-        // Save remember me data before clear
-        const savedUsername = localStorage.getItem('remembered_username');
-        const savedPhone = localStorage.getItem('remembered_phone');
-        
-        localStorage.clear();
-        sessionStorage.clear();
-        
-        // Restore remember me data
-        if (savedUsername) localStorage.setItem('remembered_username', savedUsername);
-        if (savedPhone) localStorage.setItem('remembered_phone', savedPhone);
+        clearSessionPreserveRememberMe();
       }
     } else {
       console.log('ℹ️ No stored session found');
@@ -92,35 +62,58 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  // Save FCM Token
+  // ✅ FIXED: Dynamic API URL + Better Error Handling
   const saveFCMToken = async (fcmToken) => {
     try {
-      const apiUrl = 'https://econometric-unvicariously-anjelica.ngrok-free.dev/aduan-desa/api/users/save-fcm-token.php';
+      // Development vs Production API URL
+      const apiUrl = process.env.NODE_ENV === 'development' 
+        ? 'http://localhost:8000/users/save-fcm-token.php'
+        : 'https://adsawonokerso.my.id/api/users/save-fcm-token.php';
       
       console.log('💾 Saving FCM token to:', apiUrl);
       console.log('🔑 FCM Token (preview):', fcmToken.substring(0, 30) + '...');
       
+      const storedToken = localStorage.getItem('token');
+      if (!storedToken) {
+        console.warn('⚠️ No auth token for FCM save');
+        return;
+      }
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'ngrok-skip-browser-warning': '69420'
+          'Authorization': `Bearer ${storedToken}`
         },
         body: JSON.stringify({ fcm_token: fcmToken })
       });
       
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
       const result = await response.json();
-      console.log('💾 Save FCM response:', result);
+      console.log('💾 FCM Response:', result);
       
       if (result.success) {
         console.log('✅ FCM token saved successfully');
       } else {
-        console.error('❌ Failed to save FCM token:', result.message);
+        console.error('❌ FCM save failed:', result.message);
       }
     } catch (error) {
-      console.error('❌ Error saving FCM token:', error);
+      console.error('❌ Error saving FCM token:', error.message);
     }
+  };
+
+  const clearSessionPreserveRememberMe = () => {
+    const savedUsername = localStorage.getItem('remembered_username');
+    const savedPhone = localStorage.getItem('remembered_phone');
+    
+    localStorage.clear();
+    sessionStorage.clear();
+    
+    if (savedUsername) localStorage.setItem('remembered_username', savedUsername);
+    if (savedPhone) localStorage.setItem('remembered_phone', savedPhone);
   };
 
   const login = async (userData, userToken) => {
@@ -144,10 +137,10 @@ export const AuthProvider = ({ children }) => {
           console.log('🔑 FCM Token received:', fcmToken.substring(0, 30) + '...');
           await saveFCMToken(fcmToken);
         } else {
-          console.log('⚠️ User denied notification permission or no token available');
+          console.log('⚠️ User denied notification permission or no token');
         }
       } catch (error) {
-        console.error('❌ Error requesting notification permission:', error);
+        console.error('❌ Notification permission error:', error);
       }
     }, 1000);
   };
@@ -155,38 +148,25 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     console.log('🚪 Logging out user:', user?.name);
     
-    // SAVE REMEMBER ME DATA BEFORE LOGOUT
-    const savedUsername = localStorage.getItem('remembered_username');
-    const savedPhone = localStorage.getItem('remembered_phone');
-    
-    console.log('💾 Preserving remember me data:', { 
-      username: savedUsername, 
-      phone: savedPhone ? savedPhone.substring(0, 5) + '***' : null 
-    });
-    
-    // Clear auth data
+    clearSessionPreserveRememberMe();
     setUser(null);
     setToken(null);
     
-    localStorage.clear();
-    sessionStorage.clear();
-    
-    // RESTORE REMEMBER ME DATA AFTER LOGOUT
-    if (savedUsername) {
-      localStorage.setItem('remembered_username', savedUsername);
-      console.log('✅ Username preserved:', savedUsername);
-    }
-    if (savedPhone) {
-      localStorage.setItem('remembered_phone', savedPhone);
-      console.log('✅ Phone preserved:', savedPhone.substring(0, 5) + '***');
-    }
-    
-    console.log('✅ Logout complete - Remember me data preserved');
+    console.log('✅ Logout complete');
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, isAuthenticated: !!token, loading }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      token, 
+      login, 
+      logout, 
+      isAuthenticated: !!token, 
+      loading 
+    }}>
       {children}
     </AuthContext.Provider>
   );
 };
+
+export default AuthContext;

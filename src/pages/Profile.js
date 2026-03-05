@@ -5,7 +5,7 @@ import { profileAPI } from '../services/apiService';
 import Button from '../components/common/Button';
 import { FiArrowLeft, FiUser, FiPhone, FiAlertCircle, FiCheckCircle, FiX } from 'react-icons/fi';
 
-// ✅ CustomInput di luar function component
+// CustomInput component outside Profile
 const CustomInput = ({ label, helperText, icon: Icon, ...props }) => (
   <div className="mb-5">
     <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
@@ -30,7 +30,6 @@ const CustomInput = ({ label, helperText, icon: Icon, ...props }) => (
 
 function Profile() {
   const navigate = useNavigate();
-  // ✅ HAPUS authUser dan user yang tidak digunakan
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -39,28 +38,15 @@ function Profile() {
   const [showProfileConfirm, setShowProfileConfirm] = useState(false);
   
   const [profileForm, setProfileForm] = useState({
-    name: '',
+    name: '', // ? INI USERNAME untuk LOGIN
     phone: ''
   });
 
   useEffect(() => {
-    let isMounted = true;
-    
-    const loadProfile = async () => {
-      if (isMounted) {
-        await fetchProfile();
-      }
-    };
-    
     loadProfile();
-    
-    return () => {
-      isMounted = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const fetchProfile = async () => {
+  const loadProfile = async () => {
     setLoading(true);
     setError('');
     
@@ -68,9 +54,8 @@ function Profile() {
       const response = await profileAPI.get();
       
       if (response && response.success) {
-        // ✅ Langsung set ke profileForm, tidak perlu state user
         setProfileForm({
-          name: response.data.name,
+          name: response.data.name, // ? USERNAME dari DB
           phone: response.data.phone || ''
         });
         setError('');
@@ -103,7 +88,7 @@ function Profile() {
     setError('');
     
     if (!profileForm.name || profileForm.name.trim() === '') {
-      setError('Nama lengkap wajib diisi');
+      setError('Username wajib diisi'); // ? GANTI ERROR MESSAGE
       return;
     }
     
@@ -142,7 +127,11 @@ function Profile() {
       if (response && response.success) {
         setSuccess('Profile berhasil diupdate!');
         setError('');
-        setTimeout(() => fetchProfile(), 500);
+        if (response.new_token) {
+          localStorage.setItem('token', response.new_token);
+          console.log('?? JWT token updated after profile change');
+        }
+        setTimeout(() => loadProfile(), 500);
       } else {
         setError(response?.message || 'Gagal update profile');
       }
@@ -173,7 +162,6 @@ function Profile() {
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-900 transition-colors">
-      {/* Navbar */}
       <nav className="bg-white dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700 shadow-sm transition-colors">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
           <button
@@ -188,9 +176,7 @@ function Profile() {
         </div>
       </nav>
 
-      {/* Content */}
       <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Alerts */}
         {error && (
           <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/30 border-2 border-red-300 dark:border-red-800 rounded-xl flex items-start gap-3">
             <FiAlertCircle className="text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" size={20} />
@@ -205,7 +191,6 @@ function Profile() {
           </div>
         )}
 
-        {/* Profile Info Card */}
         <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl shadow-md p-8 mb-6 transition-colors">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-12 h-12 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl flex items-center justify-center">
@@ -215,13 +200,15 @@ function Profile() {
           </div>
           
           <form onSubmit={handleProfileSubmitAttempt} className="space-y-5">
+            {/* ? GANTI LABEL JADI USERNAME */}
             <CustomInput
-              label="Nama Lengkap"
+              label="Username (untuk login)"
               type="text"
               name="name"
               value={profileForm.name}
               onChange={handleProfileChange}
               icon={FiUser}
+              placeholder="username_anda"
               required
             />
 
@@ -255,7 +242,6 @@ function Profile() {
           </form>
         </div>
 
-        {/* Info Box */}
         <div className="mt-6 bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-200 dark:border-blue-800 rounded-xl p-4 transition-colors">
           <p className="text-sm text-blue-800 dark:text-blue-200">
             <strong>Info:</strong> Anda login menggunakan nomor telepon tanpa password. Pastikan nomor telepon selalu aktif untuk verifikasi.
@@ -263,7 +249,6 @@ function Profile() {
         </div>
       </div>
 
-      {/* Profile Confirmation Modal */}
       {showProfileConfirm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 z-50 flex items-center justify-center p-4 animate-fadeIn">
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-lg w-full p-8 relative animate-scaleIn transition-colors">
@@ -286,7 +271,7 @@ function Profile() {
 
             <div className="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-5 mb-6 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-600 dark:text-slate-400 font-medium">Nama Lengkap</span>
+                <span className="text-sm text-slate-600 dark:text-slate-400 font-medium">Username</span>
                 <span className="text-sm font-bold text-slate-800 dark:text-slate-100">{profileForm.name}</span>
               </div>
               <div className="h-px bg-slate-200 dark:bg-slate-700"></div>

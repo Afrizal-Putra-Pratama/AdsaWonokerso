@@ -2,13 +2,13 @@ import { initializeApp } from 'firebase/app';
 import { getMessaging, getToken, onMessage, isSupported } from 'firebase/messaging';
 
 const firebaseConfig = {
-  apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
-  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.REACT_APP_FIREBASE_APP_ID,
-  measurementId: process.env.REACT_APP_FIREBASE_MEASUREMENT_ID
+  apiKey: "AIzaSyDMGA59mtHIuvM8E23XyWRXn74POksLaQE",
+  authDomain: "skripsi-fcm.firebaseapp.com",
+  projectId: "skripsi-fcm",
+  storageBucket: "skripsi-fcm.firebasestorage.app",
+  messagingSenderId: "65611754893",
+  appId: "1:65611754893:web:d0f53b8b7d2196327061c4",
+  measurementId: "G-LLZCBLEXMQ"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -43,64 +43,62 @@ const initMessaging = async () => {
   }
 };
 
-// ✅ NEW: Foreground notification handler
+// Professional foreground notification handler
 const setupForegroundListener = () => {
   if (!messaging) return;
   
   onMessage(messaging, (payload) => {
-    console.log('📬 Foreground message received:', payload);
+    console.log('Foreground message received:', payload);
     
-    // Show notification manually when app is open
-    if (Notification.permission === 'granted') {
-      const notificationTitle = payload.notification?.title || 'Notifikasi Baru';
-      const notificationOptions = {
-        body: payload.notification?.body || 'Ada update baru di sistem aduan',
-        icon: '/logo192.png',
-        badge: '/logo192.png',
-        tag: payload.data?.type || 'default',
-        requireInteraction: true,
-        data: payload.data,
-        silent: false
-      };
-
-      // Create and show notification
-      const notification = new Notification(notificationTitle, notificationOptions);
+    // Send to Service Worker for professional notification display
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({
+        action: 'showForegroundNotification',
+        notification: payload.notification || {},
+        data: payload.data || {}
+      });
+      console.log('Sent to Service Worker for notification');
+    } else {
+      console.log('Service Worker not available - fallback notification');
       
-      // Handle notification click
-      notification.onclick = function(event) {
-        event.preventDefault();
+      // Fallback if Service Worker not available
+      if (Notification.permission === 'granted') {
+        // Determine professional notification content
+        let notificationTitle = 'Sistem Aduan Desa Wonokerso';
+        let notificationBody = 'Ada update baru';
         
-        // Determine URL based on notification type
-        let targetUrl = '/';
-        if (payload.data) {
-          if (payload.data.type === 'status_update' || payload.data.type === 'new_response') {
-            targetUrl = `/complaints/${payload.data.complaint_id}`;
-          } else if (payload.data.type === 'new_complaint') {
-            targetUrl = '/admin/complaints';
-          } else if (payload.data.click_action) {
-            targetUrl = payload.data.click_action;
-          }
+        if (payload.data?.type === 'status_update') {
+          notificationTitle = 'Status Aduan Diperbarui';
+          notificationBody = payload.notification?.body || 'Status pengaduan Anda telah diperbarui';
+        } else if (payload.data?.type === 'admin_response') {
+          notificationTitle = 'Tanggapan Baru dari Admin';
+          notificationBody = payload.notification?.body || 'Admin telah memberikan tanggapan pada pengaduan Anda';
+        } else if (payload.data?.type === 'new_complaint') {
+          notificationTitle = 'Pengaduan Baru Masuk';
+          notificationBody = payload.notification?.body || 'Ada pengaduan baru dari warga';
+        } else {
+          notificationTitle = payload.notification?.title || notificationTitle;
+          notificationBody = payload.notification?.body || notificationBody;
         }
         
-        // Focus window and navigate
-        window.focus();
-        window.location.href = targetUrl;
-        notification.close();
-      };
-      
-      // Auto close after 10 seconds
-      setTimeout(() => notification.close(), 10000);
-      
-      // Play sound (optional)
-      try {
-        const audio = new Audio('/notification-sound.mp3');
-        audio.play().catch(err => console.log('Audio play failed:', err));
-      } catch (err) {
-        console.log('Audio not available');
+        const notificationOptions = {
+          body: notificationBody,
+          icon: '/logo-wonokerso.svg',
+          badge: '/logo-wonokerso.svg',
+          tag: payload.data?.type || 'default',
+          requireInteraction: true,
+          data: payload.data,
+          silent: false,
+          dir: 'ltr',
+          lang: 'id-ID'
+        };
+        
+        new Notification(notificationTitle, notificationOptions);
       }
-    } else {
-      console.log('⚠️ Notification permission not granted');
     }
+    
+    // Trigger bell refresh
+    window.dispatchEvent(new CustomEvent('newNotification', { detail: payload }));
   });
 };
 

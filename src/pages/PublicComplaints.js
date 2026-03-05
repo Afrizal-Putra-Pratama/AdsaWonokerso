@@ -17,11 +17,7 @@ function PublicComplaints() {
   const [statusFilter, setStatusFilter] = useState('all');
   
   const [currentPage, setCurrentPage] = useState(1);
-  
-  // Dynamic items per page
   const [isMobile, setIsMobile] = useState(false);
-  
-  // Navbar scroll state
   const [showNavbar, setShowNavbar] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   
@@ -32,28 +28,21 @@ function PublicComplaints() {
     
     checkMobile();
     window.addEventListener('resize', checkMobile);
-    
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
   
-  // Auto-hide navbar on scroll
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      
       if (currentScrollY < lastScrollY || currentScrollY < 10) {
-        // Scrolling up or at top
         setShowNavbar(true);
       } else if (currentScrollY > lastScrollY && currentScrollY > 100) {
-        // Scrolling down
         setShowNavbar(false);
       }
-      
       setLastScrollY(currentScrollY);
     };
     
     window.addEventListener('scroll', handleScroll, { passive: true });
-    
     return () => window.removeEventListener('scroll', handleScroll);
   }, [lastScrollY]);
   
@@ -67,31 +56,42 @@ function PublicComplaints() {
     filterComplaints();
   }, [complaints, searchTerm, categoryFilter, statusFilter]);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [complaintsRes, categoriesRes] = await Promise.all([
-        complaintsAPI.getPublicList(),
-        categoriesAPI.getList()
-      ]);
+ const fetchData = async () => {
+  setLoading(true);
+  try {
+    console.log('?? Fetching public complaints...');
+    const [complaintsRes, categoriesRes] = await Promise.all([
+      complaintsAPI.getPublicList({ page: 1, per_page: 100 }),  // ? FIXED PARAMS!
+      categoriesAPI.getList()
+    ]);
 
-      if (complaintsRes.success) {
-        const sorted = complaintsRes.data.sort((a, b) => 
-          new Date(b.created_at) - new Date(a.created_at)
-        );
-        setComplaints(sorted);
-        setFilteredComplaints(sorted);
-      }
+    console.log('? Public API Response:', complaintsRes);
+    console.log('? Categories Response:', categoriesRes);
 
-      if (categoriesRes.success) {
-        setCategories(categoriesRes.data);
-      }
-    } catch (error) {
-      console.error('Error fetching data:', error);
-    } finally {
-      setLoading(false);
+    if (complaintsRes.success) {
+      const sorted = complaintsRes.data.sort((a, b) => 
+        new Date(b.created_at) - new Date(a.created_at)
+      );
+      console.log('? Public complaints loaded:', sorted.length);
+      setComplaints(sorted);
+      setFilteredComplaints(sorted);
+    } else {
+      console.error('? Public API failed:', complaintsRes);
+      setComplaints([]);
+      setFilteredComplaints([]);
     }
-  };
+
+    if (categoriesRes.success) {
+      setCategories(categoriesRes.data);
+    }
+  } catch (error) {
+    console.error('? Error fetching public data:', error);
+    setComplaints([]);
+    setFilteredComplaints([]);
+  } finally {
+    setLoading(false);
+  }
+};
 
   const filterComplaints = () => {
     let filtered = complaints;
@@ -140,7 +140,6 @@ function PublicComplaints() {
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-900 transition-colors">
-      {/* Navbar - AUTO-HIDE WITH SMOOTH SHADOW */}
       <nav 
         className={`bg-white dark:bg-slate-800 shadow-md fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
           showNavbar ? 'translate-y-0' : '-translate-y-full'
@@ -157,10 +156,8 @@ function PublicComplaints() {
         </div>
       </nav>
 
-      {/* Spacer untuk kompensasi fixed navbar */}
       <div className="h-16"></div>
 
-      {/* Header Banner */}
       <div className="bg-white dark:bg-slate-800 border-b-2 border-slate-200 dark:border-slate-700 shadow-sm transition-colors">
         <div className="max-w-7xl mx-auto px-4 py-12 text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-indigo-100 dark:bg-indigo-900/30 rounded-2xl mb-4">
@@ -182,7 +179,6 @@ function PublicComplaints() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Search & Filter */}
         <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl shadow-md p-6 mb-6 transition-colors">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center">
@@ -192,7 +188,6 @@ function PublicComplaints() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Search */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                 Cari Pengaduan
@@ -209,7 +204,6 @@ function PublicComplaints() {
               </div>
             </div>
 
-            {/* Category Filter */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                 Kategori
@@ -234,7 +228,6 @@ function PublicComplaints() {
               </select>
             </div>
 
-            {/* Status Filter */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                 Status
@@ -259,31 +252,25 @@ function PublicComplaints() {
             </div>
           </div>
 
-          {/* Filter Info & Reset */}
           {(searchTerm || categoryFilter !== 'all' || statusFilter !== 'all') && (
             <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
               <span className="text-sm text-slate-600 dark:text-slate-400">
                 Menampilkan <strong className="text-indigo-600 dark:text-indigo-400">{filteredComplaints.length}</strong> dari <strong>{complaints.length}</strong> pengaduan
               </span>
-              <Button
-                onClick={resetFilters}
-                variant="danger"
-                size="sm"
-              >
+              <Button onClick={resetFilters} variant="danger" size="sm">
                 Reset Filter
               </Button>
             </div>
           )}
         </div>
 
-        {/* Complaints Grid */}
         {currentComplaints.length === 0 ? (
           <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl shadow-md p-12 text-center transition-colors">
-            <div className="text-6xl mb-4">
-              {searchTerm || categoryFilter !== 'all' || statusFilter !== 'all' ? '🔍' : '📭'}
+            <div className="w-24 h-24 bg-slate-100 dark:bg-slate-700 rounded-2xl flex items-center justify-center mx-auto mb-6">
+              <FiFileText className="text-4xl text-slate-400 dark:text-slate-500" />
             </div>
             <h3 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-2">
-              Tidak Ada Pengaduan
+              {searchTerm || categoryFilter !== 'all' || statusFilter !== 'all' ? 'Tidak Ditemukan' : 'Belum Ada Data'}
             </h3>
             <p className="text-slate-600 dark:text-slate-400 mb-6">
               {searchTerm || categoryFilter !== 'all' || statusFilter !== 'all'
@@ -303,7 +290,7 @@ function PublicComplaints() {
                 <div
                   key={complaint.id}
                   className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl shadow-md hover:shadow-xl hover:border-indigo-300 dark:hover:border-indigo-600 transition-all p-6 cursor-pointer group"
-                  onClick={() => navigate(`/complaints/${complaint.id}`)}
+                  onClick={() => navigate(`/public-complaints/${complaint.id}`)}
                 >
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 px-3 py-1.5 rounded-full">
@@ -343,13 +330,11 @@ function PublicComplaints() {
               ))}
             </div>
 
-            {/* Pagination */}
             {totalPages > 1 && (
               <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl shadow-md p-4 transition-colors">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="text-sm text-slate-600 dark:text-slate-400">
                     Halaman <strong className="text-indigo-600 dark:text-indigo-400">{currentPage}</strong> dari <strong>{totalPages}</strong>
-                    <span className="hidden sm:inline"> • Menampilkan {complaintsPerPage} per halaman</span>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -358,7 +343,7 @@ function PublicComplaints() {
                       disabled={currentPage === 1}
                       className="px-4 py-2 bg-white dark:bg-slate-700 border-2 border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed font-medium text-slate-700 dark:text-slate-200 transition text-sm"
                     >
-                      ← Prev
+                      ? Prev
                     </button>
 
                     <div className="hidden sm:flex items-center gap-2">
@@ -382,7 +367,7 @@ function PublicComplaints() {
                       disabled={currentPage === totalPages}
                       className="px-4 py-2 bg-white dark:bg-slate-700 border-2 border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed font-medium text-slate-700 dark:text-slate-200 transition text-sm"
                     >
-                      Next →
+                      Next ?
                     </button>
                   </div>
                 </div>

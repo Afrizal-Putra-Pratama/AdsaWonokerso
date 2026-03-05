@@ -19,7 +19,7 @@ const getMarkerIcon = (status) => {
     pending: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-yellow.png',
     in_progress: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
     completed: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
-    rejected: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+    rejected: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-white.png',
   };
 
   return new L.Icon({
@@ -151,7 +151,7 @@ function ComplaintsMap({ complaints }) {
             <span>✅ Selesai</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-red-400"></div>
+            <div className="w-4 h-4 rounded-full bg-white"></div>
             <span>❌ Ditolak</span>
           </div>
         </div>

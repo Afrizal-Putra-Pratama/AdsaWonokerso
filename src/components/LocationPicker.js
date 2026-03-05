@@ -15,7 +15,7 @@ L.Icon.Default.mergeOptions({
 function LocationMarker({ position, setPosition }) {
   const map = useMapEvents({
     click(e) {
-      console.log('📍 Map clicked:', e.latlng);
+      console.log(' Map clicked:', e.latlng);
       setPosition(e.latlng);
     },
   });
@@ -40,24 +40,24 @@ function LocationMarker({ position, setPosition }) {
 }
 
 function LocationPicker({ onLocationSelect, initialPosition, onReset }) {
-  // Default: Desa Wonokerso, Jawa Tengah
-  const defaultCenter = { lat: -7.550676, lng: 110.828316 };
+  // ? FIXED: DEFAULT DESA WONOKERSO!
+  const defaultCenter = { lat: -7.03750, lng: 109.89740 };
   const [position, setPosition] = useState(initialPosition || null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    console.log('🗺️ LocationPicker mounted');
+    console.log('??? LocationPicker mounted - Default: Desa Wonokerso');
   }, []);
 
   useEffect(() => {
     if (position) {
-      console.log('📍 Position updated:', position);
+      console.log('?? Position updated:', position);
       onLocationSelect(position);
     }
   }, [position, onLocationSelect]);
 
   const getCurrentLocation = () => {
-    console.log('📍 Getting current location...');
+    console.log('?? Getting current location...');
     setLoading(true);
     
     if (navigator.geolocation) {
@@ -67,12 +67,12 @@ function LocationPicker({ onLocationSelect, initialPosition, onReset }) {
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
           };
-          console.log('✅ Location found:', newPos);
+          console.log('? Location found:', newPos);
           setPosition(newPos);
           setLoading(false);
         },
         (error) => {
-          console.error('❌ Error getting location:', error);
+          console.error('? Error getting location:', error);
           let errorMsg = 'Tidak dapat mengakses lokasi. ';
           
           if (error.code === 1) {
@@ -110,13 +110,13 @@ function LocationPicker({ onLocationSelect, initialPosition, onReset }) {
           disabled={loading}
           className="flex-1 bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 md:px-4 md:py-2.5 rounded-lg text-sm md:text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? '📍 Mengambil...' : '📍 Gunakan Lokasi Saya'}
+          {loading ? ' Mengambil...' : ' Gunakan Lokasi Saya'}
         </button>
       </div>
 
       {/* Instructions */}
       <div className="bg-slate-100 dark:bg-slate-700 p-3 rounded-lg text-sm text-slate-700 dark:text-slate-300">
-        <p className="font-semibold mb-1">📌 Cara memilih lokasi:</p>
+        <p className="font-semibold mb-1"> Cara memilih lokasi:</p>
         <ol className="list-decimal list-inside space-y-1 text-xs">
           <li>Klik tombol "Gunakan Lokasi Saya" untuk auto-detect</li>
           <li>Atau klik langsung di peta untuk pilih lokasi</li>
@@ -129,7 +129,7 @@ function LocationPicker({ onLocationSelect, initialPosition, onReset }) {
       {position && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-3 rounded-lg text-sm">
           <p className="text-green-800 dark:text-green-200">
-            ✅ <strong>Lokasi terpilih:</strong><br />
+            ? <strong>Lokasi terpilih:</strong><br />
             Latitude: {position.lat.toFixed(6)}<br />
             Longitude: {position.lng.toFixed(6)}
           </p>
@@ -140,7 +140,7 @@ function LocationPicker({ onLocationSelect, initialPosition, onReset }) {
       <div className="border-2 border-slate-300 dark:border-slate-600 rounded-lg overflow-hidden shadow-lg" style={{ height: '400px' }}>
         <MapContainer
           center={[centerPosition.lat, centerPosition.lng]}
-          zoom={13}
+          zoom={15}  // ? Zoom lebih dekat untuk desa
           scrollWheelZoom={true}
           style={{ height: '100%', width: '100%' }}
         >

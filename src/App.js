@@ -82,19 +82,23 @@ function App() {
             <Routes>
               <Route path="/components-demo" element={<ComponentsDemo />} />
               
-              {/* User Routes */}
+              {/* User Auth Routes */}
               <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
               <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               
+              {/* User Protected Routes */}
               <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/complaints" element={<ProtectedRoute><ComplaintsList /></ProtectedRoute>} />
               <Route path="/complaints/create" element={<ProtectedRoute><CreateComplaint /></ProtectedRoute>} />
               <Route path="/complaints/:id" element={<ProtectedRoute><ComplaintDetail /></ProtectedRoute>} />
-              <Route path="/public-complaints" element={<ProtectedRoute><PublicComplaints /></ProtectedRoute>} />
-
+              
+              {/* ? PUBLIC ROUTES - NO LOGIN! */}
+              <Route path="/public-complaints" element={<PublicComplaints />} />
+              <Route path="/public-complaints/:id" element={<ComplaintDetail />} />
+              
               {/* Admin Routes */}
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin/dashboard" element={<AdminProtectedRoute><AdminDashboard /></AdminProtectedRoute>} />
@@ -103,10 +107,9 @@ function App() {
               <Route path="/admin/map" element={<AdminProtectedRoute><AdminComplaintsMap /></AdminProtectedRoute>} />
               <Route path="/admin/categories" element={<AdminProtectedRoute><AdminCategories /></AdminProtectedRoute>} />
               <Route path="/admin/users" element={<AdminProtectedRoute><AdminUsers /></AdminProtectedRoute>} />
-              <Route path="/admin/users/:id" element={<AdminProtectedRoute><AdminUserDetail /></AdminProtectedRoute>} /> 
+              <Route path="/admin/users/:id" element={<AdminProtectedRoute><AdminUserDetail /></AdminProtectedRoute>} />
               
-              {/* Default Route */}
-              <Route path="/" element={<Navigate to="/login" />} />
+              <Route path="/" element={<Navigate to="/login" replace />} />
             </Routes>
           </AuthProvider>
         </Router>

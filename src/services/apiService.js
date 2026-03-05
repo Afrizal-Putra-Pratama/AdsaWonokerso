@@ -2,12 +2,9 @@ import axios from 'axios';
 
 
 // API Base URL
-const API_BASE_URL = 'http://localhost/aduan-desa/api';
+const API_BASE_URL = process.env.REACT_APP_API_URL;
+
 console.log('🔧 API_BASE_URL:', API_BASE_URL);
-
-
-
-
 
 // Helper function untuk request dengan token
 const apiRequest = async (endpoint, method = 'GET', data = null) => {
@@ -26,7 +23,7 @@ const apiRequest = async (endpoint, method = 'GET', data = null) => {
       url: `${API_BASE_URL}/${endpoint}`,
       headers: {
         'Content-Type': 'application/json',
-        'ngrok-skip-browser-warning': '69420',
+        
       },
       timeout: 10000,
     };
@@ -53,19 +50,39 @@ const apiRequest = async (endpoint, method = 'GET', data = null) => {
     return response.data;
     
   } catch (error) {
-    console.error('❌ API Error:', error);
+  console.error('? API Error:', error);
+  
+  if (error.response) {
+    const responseData = error.response.data;
     
-    if (error.response) {
-      console.error('Server error response:', error.response.data);
-      return error.response.data || { success: false, message: 'Server error' };
-    } else if (error.request) {
-      console.error('No response from server');
-      return { success: false, message: 'Tidak ada respon dari server. Pastikan server berjalan.' };
-    } else {
-      console.error('Request setup error:', error.message);
-      return { success: false, message: 'Kesalahan: ' + error.message };
+    // ? FIX 500 + SUCCESS JSON ? RETURN DATA!
+    if (error.response.status === 500 && 
+        responseData && 
+        typeof responseData === 'object' && 
+        responseData.success === true) {
+      console.log('? HTTP 500 ignored - JSON success:', responseData);
+      return responseData;  // RETURN JSON SUKSES!
     }
+    
+    // ? FIX HTML error + JSON inside
+    if (error.response.status === 500 && 
+        typeof error.response.data === 'string' && 
+        error.response.data.includes('"success":true')) {
+      console.log('? Extract JSON from HTML error');
+      try {
+        const jsonMatch = error.response.data.match(/\{.*\}/s);
+        if (jsonMatch) {
+          const jsonData = JSON.parse(jsonMatch[0]);
+          if (jsonData.success === true) return jsonData;
+        }
+      } catch(e) {}
+    }
+    
+    console.error('Server error response:', responseData);
+    return responseData || { success: false, message: 'Server error' };
   }
+  // ... rest unchanged
+}
 };
 
 
@@ -98,7 +115,7 @@ export const authAPI = {
         {
           headers: {
             'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': '69420'
+            
           },
           timeout: 10000
         }
@@ -130,7 +147,7 @@ export const authAPI = {
         {
           headers: {
             'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': '69420'
+            
           },
           timeout: 15000
         }
@@ -163,7 +180,7 @@ export const authAPI = {
         {
           headers: {
             'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': '69420'
+            
           },
           timeout: 10000
         }
@@ -194,7 +211,7 @@ export const authAPI = {
         {
           headers: {
             'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': '69420'
+            
           },
           timeout: 15000
         }
@@ -226,7 +243,7 @@ export const authAPI = {
         {
           headers: {
             'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': '69420'
+            
           },
           timeout: 10000
         }
@@ -280,8 +297,7 @@ export const complaintsAPI = {
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'multipart/form-data',
-            'ngrok-skip-browser-warning': '69420',
-          },
+                      },
           timeout: 30000,
         }
       );
@@ -293,7 +309,7 @@ export const complaintsAPI = {
     }
   },
 
-  // 🆕 CHECK DUPLICATE - FUNGSI BARU
+  //CHECK DUPLICATE
   checkDuplicate: async (data) => {
     console.log('🔍 Checking duplicate for:', data);
     try {
@@ -308,7 +324,7 @@ export const complaintsAPI = {
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,
-            'ngrok-skip-browser-warning': '69420'
+            
           },
           timeout: 10000
         }
@@ -324,36 +340,53 @@ export const complaintsAPI = {
     }
   },
 
-  getPublicList: async (queryString = '') => {
-    try {
-      const endpoint = queryString 
-        ? `complaints/public-list.php?${queryString}` 
-        : 'complaints/public-list.php';
-      const response = await apiRequest(endpoint, 'GET');
-      return response;
-    } catch (error) {
-      console.error('API Error getting public complaints:', error);
-      return { success: false, message: error.message };
-    }
-  },
-  
+getPublicList: async (params = {}) => {
+  try {
+    const queryString = new URLSearchParams(params).toString();
+    const endpoint = queryString ? `complaints/public-list.php?${queryString}` : 'complaints/public-list.php';
+    console.log('?? Public list calling:', endpoint);
+    const response = await apiRequest(endpoint, 'GET');
+    console.log('? Public list response:', response);
+    return response;
+  } catch (error) {
+    console.error('? Public list error:', error);
+    return { success: false, message: error.message };
+  }
+},
   getAdminStats: async () => {
-    try {
-      const token = localStorage.getItem('admin_token');
-      const response = await fetch(`${API_BASE_URL}/admin/get-stats.php`, {
-        method: 'GET',
+  try {
+    const token = localStorage.getItem('admin_token');
+    
+    console.log('🔵 Getting admin stats');
+    console.log('🔑 Token:', token ? token.substring(0, 30) + '...' : 'NO TOKEN');
+    
+    if (!token) {
+      console.error('❌ No admin token found');
+      return { success: false, message: 'Token tidak ditemukan' };
+    }
+    
+    const response = await axios.get(
+      `${API_BASE_URL}/admin/get-stats.php`,
+      {
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-          'ngrok-skip-browser-warning': '69420'
-        }
-      });
-      return await response.json();
-    } catch (error) {
-      console.error('Get admin stats error:', error);
-      return { success: false, message: error.message };
+          'Authorization': `Bearer ${token}`
+        },
+        timeout: 10000
+      }
+    );
+    
+    console.log('✅ Admin stats response:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('❌ Get admin stats error:', error);
+    if (error.response) {
+      return error.response.data || { success: false, message: 'Server error' };
     }
-  },
+    return { success: false, message: error.message || 'Network error' };
+  }
+},
+
 };
 
 
@@ -379,7 +412,7 @@ export const notificationsAPI = {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
-          'ngrok-skip-browser-warning': '69420'
+          
         }
       });
       return await response.json();
@@ -398,7 +431,7 @@ export const notificationsAPI = {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
-          'ngrok-skip-browser-warning': '69420'
+          
         },
         body: JSON.stringify({ notification_id: notificationId })
       });
@@ -418,7 +451,7 @@ export const notificationsAPI = {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
-          'ngrok-skip-browser-warning': '69420'
+          
         }
       });
       return await response.json();
@@ -437,7 +470,7 @@ export const notificationsAPI = {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
-          'ngrok-skip-browser-warning': '69420'
+         
         },
         body: JSON.stringify({ notification_id: notificationId })
       });
@@ -457,7 +490,7 @@ export const notificationsAPI = {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
-          'ngrok-skip-browser-warning': '69420'
+          
         }
       });
       return await response.json();
@@ -481,7 +514,7 @@ export const updateComplaint = async (id, complaintData) => {
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`,
-        'ngrok-skip-browser-warning': '69420'
+        
       },
       body: JSON.stringify(complaintData)
     });
@@ -506,7 +539,7 @@ export const deleteComplaint = async (id) => {
       method: 'DELETE',
       headers: {
         'Authorization': `Bearer ${token}`,
-        'ngrok-skip-browser-warning': '69420'
+        
       }
     });
     

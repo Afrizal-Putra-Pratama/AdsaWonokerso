@@ -4,7 +4,7 @@ import { complaintsAPI } from '../../services/apiService';
 import { adminAPI } from '../../services/adminAPI';
 import Button from '../../components/common/Button';
 import StatusBadge from '../../components/common/StatusBadge';
-import { FiArrowLeft, FiClock, FiMapPin, FiUser, FiMessageSquare, FiAlertCircle, FiCheckCircle, FiFolder, FiMail, FiX, FiEye, FiEyeOff } from 'react-icons/fi';
+import { FiArrowLeft, FiClock, FiMapPin, FiUser, FiMessageSquare, FiAlertCircle, FiCheckCircle, FiFolder, FiMail, FiX, FiEye, FiEyeOff, FiImage } from 'react-icons/fi';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -68,6 +68,7 @@ function AdminComplaintDetail() {
       if (response.success) {
         setComplaint(response.data);
         setNewStatus(response.data.status);
+        console.log('? Admin photos:', response.data.photos); // DEBUG
       } else {
         setError(response.message);
       }
@@ -76,6 +77,30 @@ function AdminComplaintDetail() {
     } finally {
       setLoading(false);
     }
+  };
+
+  // ? FIXED: SAME AS USER - DIRECT URL!
+  // ✅ FIX: Normalize photo URL
+const getImageURL = (photoPath) => {
+  console.log('📸 Admin photo path:', photoPath);
+  
+  // If URL contains port 8000, replace with correct path
+  if (photoPath.includes('localhost:8000')) {
+    return photoPath.replace('http://localhost:8000', 'http://localhost/system-vps-backup/backendAPI-skripsi');
+  }
+  // If it's just a filename, prepend correct path
+  else if (!photoPath.startsWith('http')) {
+    return `http://localhost/system-vps-backup/backendAPI-skripsi/uploads/${photoPath}`;
+  }
+  
+  return photoPath;
+};
+
+
+  const handleImageError = (e) => {
+    console.error('? Admin image failed:', e.target.src);
+    e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjhmOGY4Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzk5YWJhYiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkZvdG8gVGlkYWsgVGVyc2VkaWE8L3RleHQ+PC9zdmc+';
+    e.target.onerror = null;
   };
 
   const handleStatusUpdateAttempt = () => {
@@ -156,9 +181,9 @@ function AdminComplaintDetail() {
       high: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400',
     };
     const labels = {
-      low: '🟢 Rendah',
-      medium: '🟡 Sedang',
-      high: '🔴 Tinggi',
+      low: 'Rendah',
+      medium: 'Sedang',
+      high: 'Tinggi',
     };
     return (
       <span className={`px-3 py-1.5 rounded-full text-xs font-semibold ${badges[priority]}`}>
@@ -279,9 +304,8 @@ function AdminComplaintDetail() {
               </div>
             )}
 
-            {/* Header Card with Highlighted User Info */}
+            {/* Header Card */}
             <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl shadow-md overflow-hidden">
-              {/* User Info - HIGHLIGHTED */}
               <div className="bg-gradient-to-r from-indigo-500 to-indigo-600 dark:from-indigo-600 dark:to-indigo-700 p-6 text-white">
                 <div className="flex items-center gap-4 mb-4">
                   <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
@@ -301,7 +325,6 @@ function AdminComplaintDetail() {
                 </div>
               </div>
 
-              {/* Complaint Info */}
               <div className="p-6">
                 <h1 className="text-2xl md:text-3xl font-bold text-slate-800 dark:text-slate-100 mb-4">{complaint.title}</h1>
                 <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400 mb-4">
@@ -364,32 +387,44 @@ function AdminComplaintDetail() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-semibold text-sm"
                   >
-                    Buka di Google Maps →
+                    Buka di Google Maps ?
                   </a>
                 </div>
               </div>
             )}
 
-            {/* Photos */}
+            {/* ? FIXED PHOTOS SECTION! */}
             {complaint.photos && complaint.photos.length > 0 && (
               <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl shadow-md p-6">
-                <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-4">Foto Bukti</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {complaint.photos.map(photo => (
-                    <div key={photo.id} className="border-2 border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-                      <img
-                        src={`http://localhost/aduan-desa/uploads/complaints/${photo.photo_path}`}
-                        alt={photo.caption || 'Foto bukti'}
-                        className="w-full h-48 object-cover"
-                        onError={e => {
-                          e.target.src = 'https://via.placeholder.com/400x300?text=Foto+Tidak+Ditemukan';
-                        }}
-                      />
-                      {photo.caption && (
-                        <p className="p-3 text-sm text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-700/50">{photo.caption}</p>
-                      )}
-                    </div>
-                  ))}
+                <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
+                  <FiImage className="text-indigo-600" />
+                  Foto Bukti ({complaint.photos.length})
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {complaint.photos.map(photo => {
+                    const url = getImageURL(photo.photo_path);
+                    console.log('??? Admin rendering:', url);
+                    
+                    return (
+                      <div key={photo.id} className="border-2 border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden hover:border-indigo-300 dark:hover:border-indigo-600 transition-all group">
+                        <div className="relative overflow-hidden">
+                          <img
+                            src={url}
+                            alt={photo.caption || 'Foto bukti'}
+                            className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
+                            onError={handleImageError}
+                            loading="lazy"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                        </div>
+                        {photo.caption && (
+                          <div className="p-3 bg-slate-50 dark:bg-slate-700 border-t border-slate-200 dark:border-slate-600">
+                            <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-2">{photo.caption}</p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -440,12 +475,11 @@ function AdminComplaintDetail() {
             </div>
           </div>
 
-          {/* Sidebar */}
+          {/* Sidebar - SAME AS BEFORE */}
           <div className="lg:col-span-1">
             <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl shadow-md p-6 sticky top-20 space-y-6">
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Aksi Admin</h3>
 
-              {/* Update Status - PROMINENT BUTTON */}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">Update Status</label>
                 <select
@@ -467,7 +501,6 @@ function AdminComplaintDetail() {
                 </button>
               </div>
 
-              {/* Public Toggle - NO ICON, PROMINENT */}
               <div className="pt-6 border-t border-slate-200 dark:border-slate-700">
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3">Publikasi</label>
                 <button
@@ -479,7 +512,6 @@ function AdminComplaintDetail() {
                 </button>
               </div>
 
-              {/* Info - HIGHLIGHTED */}
               <div className="pt-6 border-t border-slate-200 dark:border-slate-700">
                 <h4 className="font-bold text-slate-800 dark:text-slate-100 mb-3">Informasi</h4>
                 <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-4 space-y-3">
@@ -503,7 +535,7 @@ function AdminComplaintDetail() {
         </div>
       </div>
 
-      {/* Status Confirmation Modal */}
+      {/* MODALS - SAME AS BEFORE */}
       {showStatusConfirm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-lg w-full p-8 relative">
@@ -513,7 +545,6 @@ function AdminComplaintDetail() {
             >
               <FiX size={20} className="text-slate-600 dark:text-slate-400" />
             </button>
-
             <div className="text-center mb-6">
               <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <FiCheckCircle className="text-green-600 dark:text-green-400" size={32} />
@@ -523,7 +554,6 @@ function AdminComplaintDetail() {
                 Apakah Anda yakin ingin mengubah status pengaduan ini?
               </p>
             </div>
-
             <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-5 mb-6">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm text-slate-600 dark:text-slate-400 font-medium">Status Saat Ini</span>
@@ -535,7 +565,6 @@ function AdminComplaintDetail() {
                 <span className="text-sm font-bold text-green-600 dark:text-green-400">{getStatusLabel(newStatus)}</span>
               </div>
             </div>
-
             <div className="flex gap-3">
               <button
                 onClick={() => setShowStatusConfirm(false)}
@@ -554,7 +583,6 @@ function AdminComplaintDetail() {
         </div>
       )}
 
-      {/* Public Toggle Confirmation Modal */}
       {showPublicConfirm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-lg w-full p-8 relative">
@@ -564,7 +592,6 @@ function AdminComplaintDetail() {
             >
               <FiX size={20} className="text-slate-600 dark:text-slate-400" />
             </button>
-
             <div className="text-center mb-6">
               <div className={`w-16 h-16 ${complaint.is_public ? 'bg-orange-100 dark:bg-orange-900/30' : 'bg-indigo-100 dark:bg-indigo-900/30'} rounded-2xl flex items-center justify-center mx-auto mb-4`}>
                 {complaint.is_public ? (
@@ -582,7 +609,6 @@ function AdminComplaintDetail() {
                   : 'Pengaduan ini akan ditampilkan ke publik.'}
               </p>
             </div>
-
             <div className="flex gap-3">
               <button
                 onClick={() => setShowPublicConfirm(false)}

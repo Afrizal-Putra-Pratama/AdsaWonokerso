@@ -29,9 +29,9 @@ export const AdminAuthProvider = ({ children }) => {
 // ✅ SIMPLE: Pakai Ngrok URL untuk semua environment
 const saveFCMToken = async (fcmToken) => {
   try {
-    // ✅ Pakai Ngrok URL (untuk laptop & HP)
-    const apiUrl = 'https://econometric-unvicariously-anjelica.ngrok-free.dev/aduan-desa/api/admin/save-fcm-token.php';
-    
+
+    const apiUrl = 'http://localhost:8000/api/admin/save-fcm-token.php';
+
     console.log('💾 Saving Admin FCM token to:', apiUrl);
     console.log('🔑 Admin FCM Token (preview):', fcmToken.substring(0, 30) + '...');
     

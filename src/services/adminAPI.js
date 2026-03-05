@@ -1,34 +1,34 @@
 import axios from 'axios';
 
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost/aduan-desa/api';
+const API_BASE_URL = process.env.REACT_APP_API_URL;
 
 
 export const adminAPI = {
   // Login admin
   login: async (email, password) => {
-    console.log('🔵 Admin login attempt');
-    console.log('📤 Sending data:', { email: email, password: '***' });
+  console.log('?? Admin login attempt');
+  console.log('?? Sending data:', { email: email, password: '***' });
+  
+  try {
+    const res = await axios.post(`${API_BASE_URL}/admin/login.php`, {
+      email: email,
+      password: password
+    });
     
-    try {
-      const res = await axios.post(`${API_BASE_URL}/admin/login.php`, {
-        email: email,
-        password: password
-      }, {
-      });
-      
-      console.log('✅ Admin login response:', res.data);
-      return res.data;
-    } catch (error) {
-      console.error('❌ Admin login error:', error);
-      console.error('❌ Error response:', error.response?.data);
-      return { 
-        success: false, 
-        message: error.response?.data?.message || 'Network error' 
-      };
-    }
-  },
-
+    console.log('? Admin login response:', res.data);
+    return res.data;
+  } catch (error) {
+    console.error('? Admin login error:', error);
+    console.error('? Error response:', error.response?.data);
+    
+    // ? HARDCODED GENERIC MESSAGE (defense in depth)
+    return { 
+      success: false, 
+      message: 'Email atau password salah' // JANGAN pakai error.response.data.message
+    };
+  }
+},
   // GET ALL COMPLAINTS
   getAllComplaints: async (queryParams = '') => {
     console.log('🔵 Getting all complaints (admin) with params:', queryParams);
@@ -93,7 +93,7 @@ export const adminAPI = {
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': '69420' // ✅ NGROK BYPASS
+            'ngrok-skip-browser-warning': '69420' 
           }
         }
       );
@@ -119,7 +119,7 @@ export const adminAPI = {
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': '69420' // ✅ NGROK BYPASS
+            'ngrok-skip-browser-warning': '69420' 
           }
         }
       );

@@ -12,11 +12,13 @@ export const useTheme = () => {
 
 export const ThemeProvider = ({ children }) => {
   const [isDark, setIsDark] = useState(() => {
+    // ? FIXED: DEFAULT LIGHT MODE!
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme) {
       return savedTheme === 'dark';
     }
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    // ? HAPUS system preference, paksa light mode
+    return false; // Selalu light mode sebagai default
   });
 
   useEffect(() => {

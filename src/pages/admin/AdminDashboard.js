@@ -38,24 +38,34 @@ function AdminDashboard() {
   }, [navigate]);
 
   const fetchStats = async () => {
-    setLoading(true);
-    setError(null);
+  setLoading(true);
+  setError(null);
+  
+  try {
+    const response = await complaintsAPI.getAdminStats();
     
-    try {
-      const response = await complaintsAPI.getAdminStats();
+    if (response.success) {
+      // ?? SAFE STATS - Handle semua possible response structures
+      setStats({
+        total: response.data?.total || response.stats?.total || response.total || response.pagination?.total_items || response.pagination?.total || 0,
+        pending: response.data?.pending || response.stats?.pending || 0,
+        in_progress: response.data?.in_progress || response.stats?.in_progress || 0,
+        completed: response.data?.completed || response.stats?.completed || 0,
+        rejected: response.data?.rejected || response.stats?.rejected || 0,
+      });
       
-      if (response.success) {
-        setStats(response.stats);
-        setChartData(response.chartData || []);
-      } else {
-        setError('Gagal memuat data: ' + (response.message || 'Unknown error'));
-      }
-    } catch (error) {
-      setError('Terjadi kesalahan: ' + error.message);
-    } finally {
-      setLoading(false);
+      // ?? SAFE Chart data
+      setChartData(response.chartData || response.data?.chartData || []);
+    } else {
+      setError('Gagal memuat data: ' + (response.message || 'Unknown error'));
     }
-  };
+  } catch (error) {
+    console.error('Admin stats error:', error);
+    setError('Terjadi kesalahan jaringan: ' + (error.message || 'Cek koneksi internet'));
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleLogoutClick = () => {
     setShowLogoutModal(true);

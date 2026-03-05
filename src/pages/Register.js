@@ -85,6 +85,7 @@ function Register() {
       });
 
       if (response.success) {
+        // ? TANPA TOAST - HANYA MODAL
         setShowSuccessModal(true);
       } else {
         setError(response.message);
@@ -133,131 +134,130 @@ function Register() {
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 p-6 sm:p-8 transition-colors">
-  {/* Error Alert */}
-  {error && (
-    <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl flex items-start gap-2 animate-fadeIn">
-      <FiAlertCircle className="text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" size={18} />
-      <p className="text-xs sm:text-sm text-red-800 dark:text-red-200 font-medium">
-        {error}
-      </p>
-    </div>
-  )}
+          {/* Error Alert */}
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl flex items-start gap-2 animate-fadeIn">
+              <FiAlertCircle className="text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" size={18} />
+              <p className="text-xs sm:text-sm text-red-800 dark:text-red-200 font-medium">
+                {error}
+              </p>
+            </div>
+          )}
 
-  <form onSubmit={handleSubmit} className="space-y-4">
-    {/* Username Input */}
-    <div>
-      <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-white mb-1.5">
-        Username
-      </label>
-      <div className="relative">
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
-          <FiUser size={16} />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Username Input */}
+            <div>
+              <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-white mb-1.5">
+                Username
+              </label>
+              <div className="relative">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
+                  <FiUser size={16} />
+                </div>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    setError('');
+                  }}
+                  placeholder="Nama atau username Anda"
+                  maxLength={50}
+                  disabled={loading}
+                  className="w-full pl-9 pr-4 py-2.5 border-2 border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  required
+                />
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Minimal 3 karakter
+              </p>
+            </div>
+
+            {/* No HP Input */}
+            <div>
+              <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-white mb-1.5">
+                Nomor HP
+              </label>
+              <div className="relative">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
+                  <FiPhone size={16} />
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="\d*"
+                  value={phone}
+                  onChange={handlePhoneChange}
+                  placeholder="08123456789"
+                  maxLength={13}
+                  disabled={loading}
+                  className="w-full pl-9 pr-4 py-2.5 border-2 border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  required
+                />
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Format: 08xxxxxxxxxx (10-13 digit)
+              </p>
+            </div>
+
+            {/* Alamat Input */}
+            <div>
+              <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-white mb-1.5">
+                Alamat Lengkap
+              </label>
+              <div className="relative">
+                <div className="absolute left-3 top-2.5 text-slate-400 dark:text-slate-500">
+                  <FiMapPin size={16} />
+                </div>
+                <textarea
+                  value={address}
+                  onChange={(e) => {
+                    setAddress(e.target.value);
+                    setError('');
+                  }}
+                  placeholder="RT/RW, Dusun, Desa"
+                  rows={2}
+                  disabled={loading}
+                  className="w-full pl-9 pr-4 py-2.5 border-2 border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 outline-none resize-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  required
+                />
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Minimal 10 karakter
+              </p>
+            </div>
+
+            {/* Button Daftar */}
+            <div className="pt-2">
+              <Button
+                type="submit"
+                variant="primary"
+                fullWidth
+                size="lg"
+                loading={loading}
+              >
+                {loading ? 'Mendaftar...' : 'Daftar'}
+              </Button>
+            </div>
+          </form>
+
+          {/* Login Link */}
+          <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
+            <p className="text-center text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Sudah punya akun?{' '}
+              <Link 
+                to="/login" 
+                className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold transition-colors"
+              >
+                Login di sini
+              </Link>
+            </p>
+          </div>
         </div>
-        <input
-          type="text"
-          value={username}
-          onChange={(e) => {
-            setUsername(e.target.value);
-            setError('');
-          }}
-          placeholder="Nama atau username Anda"
-          maxLength={50}
-          disabled={loading}
-          className="w-full pl-9 pr-4 py-2.5 border-2 border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          required
-        />
-      </div>
-      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-        Minimal 3 karakter
-      </p>
-    </div>
-
-    {/* No HP Input */}
-    <div>
-      <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-white mb-1.5">
-        Nomor HP
-      </label>
-      <div className="relative">
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
-          <FiPhone size={16} />
-        </div>
-        <input
-          type="text"
-          inputMode="numeric"
-          pattern="\d*"
-          value={phone}
-          onChange={handlePhoneChange}
-          placeholder="08123456789"
-          maxLength={13}
-          disabled={loading}
-          className="w-full pl-9 pr-4 py-2.5 border-2 border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          required
-        />
-      </div>
-      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-        Format: 08xxxxxxxxxx (10-13 digit)
-      </p>
-    </div>
-
-    {/* Alamat Input */}
-    <div>
-      <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-white mb-1.5">
-        Alamat Lengkap
-      </label>
-      <div className="relative">
-        <div className="absolute left-3 top-2.5 text-slate-400 dark:text-slate-500">
-          <FiMapPin size={16} />
-        </div>
-        <textarea
-          value={address}
-          onChange={(e) => {
-            setAddress(e.target.value);
-            setError('');
-          }}
-          placeholder="RT/RW, Dusun, Desa"
-          rows={2}
-          disabled={loading}
-          className="w-full pl-9 pr-4 py-2.5 border-2 border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 outline-none resize-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          required
-        />
-      </div>
-      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-        Minimal 10 karakter
-      </p>
-    </div>
-
-    {/* Button Daftar */}
-    <div className="pt-2">
-      <Button
-        type="submit"
-        variant="primary"
-        fullWidth
-        size="lg"
-        loading={loading}
-      >
-        {loading ? 'Mendaftar...' : 'Daftar'}
-      </Button>
-    </div>
-  </form>
-
-  {/* Login Link */}
-  <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
-    <p className="text-center text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-      Sudah punya akun?{' '}
-      <Link 
-        to="/login" 
-        className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold transition-colors"
-      >
-        Login di sini
-      </Link>
-    </p>
-  </div>
-</div>
-
 
         <div className="mt-6 text-center">
           <p className="text-xs text-slate-500 dark:text-slate-500">
-            Â© 2025 Desa Wonokerso
+            © 2025 Desa Wonokerso
           </p>
         </div>
       </div>

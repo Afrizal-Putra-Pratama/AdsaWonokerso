@@ -10,80 +10,108 @@ const firebaseConfig = {
   projectId: "skripsi-fcm",
   storageBucket: "skripsi-fcm.firebasestorage.app",
   messagingSenderId: "65611754893",
-  appId: "1:65611754893:web:d0f53b8b7d2196327061c4",
-  measurementId: "G-LLZCBLEXMQ"
+  appId: "1:65611754893:web:d0f53b8b7d2196327061c4"
 };
 
 firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
-// ✅ IMPROVED: Handle background messages
-messaging.onBackgroundMessage((payload) => {
-  console.log('📨 Background message received:', payload);
+// Professional notification configuration
+const createNotificationOptions = (payload) => {
+  const notificationData = payload.notification || {};
+  const customData = payload.data || {};
   
-  const notificationTitle = payload.notification?.title || 'Notifikasi Baru';
-  const notificationOptions = {
-    body: payload.notification?.body || 'Ada update baru di sistem aduan',
-    icon: '/logo192.png',
-    badge: '/logo192.png',
-    tag: payload.data?.type || 'default',
-    data: payload.data,
-    requireInteraction: true, // ✅ Changed to true
-    silent: false,
-    vibrate: [200, 100, 200]
-  };
-
-  console.log('🔔 Showing notification:', notificationTitle);
-
-  return self.registration.showNotification(notificationTitle, notificationOptions);
-});
-
-// ✅ NEW: Handle push event directly (more reliable)
-self.addEventListener('push', function(event) {
-  console.log('📥 Push event received:', event);
+  // Determine notification type and content
+  let title = 'Sistem Aduan Desa Wonokerso';
+  let body = 'Ada update baru di sistem';
+  let actions = [];
   
-  if (!event.data) {
-    console.log('⚠️ Push event has no data');
-    return;
+  if (customData.type === 'status_update') {
+    title = 'Status Aduan Diperbarui';
+    body = notificationData.body || customData.body || 'Status pengaduan Anda telah diperbarui';
+    actions = [
+      { action: 'view', title: 'Lihat Detail' },
+      { action: 'close', title: 'Tutup' }
+    ];
+  } else if (customData.type === 'admin_response') {
+    title = 'Tanggapan Baru dari Admin';
+    body = notificationData.body || customData.body || 'Admin telah memberikan tanggapan pada pengaduan Anda';
+    actions = [
+      { action: 'view', title: 'Lihat Tanggapan' },
+      { action: 'close', title: 'Tutup' }
+    ];
+  } else if (customData.type === 'new_complaint') {
+    title = 'Pengaduan Baru Masuk';
+    body = notificationData.body || customData.body || 'Ada pengaduan baru dari warga';
+    actions = [
+      { action: 'view', title: 'Lihat Pengaduan' },
+      { action: 'close', title: 'Tutup' }
+    ];
+  } else {
+    title = notificationData.title || title;
+    body = notificationData.body || body;
+    actions = [
+      { action: 'view', title: 'Lihat Detail' },
+      { action: 'close', title: 'Tutup' }
+    ];
   }
   
-  try {
-    const payload = event.data.json();
-    console.log('📦 Push payload:', payload);
-    
-    // Extract notification data
-    const notificationData = payload.notification || {};
-    const customData = payload.data || {};
-    
-    const notificationTitle = notificationData.title || customData.title || 'Notifikasi Baru';
-    const notificationOptions = {
-      body: notificationData.body || customData.body || 'Ada update baru',
-      icon: notificationData.icon || '/logo192.png',
-      badge: '/logo192.png',
+  return {
+    title,
+    options: {
+      body,
+      icon: '/logo-wonokerso.svg',
+      badge: '/logo-wonokerso.svg',
       tag: customData.type || 'notification-' + Date.now(),
       data: customData,
       requireInteraction: true,
       silent: false,
       vibrate: [200, 100, 200],
-      actions: customData.type === 'new_complaint' ? [
-        { action: 'view', title: ' Lihat' },
-        { action: 'close', title: ' Tutup' }
-      ] : []
-    };
+      dir: 'ltr',
+      lang: 'id-ID',
+      actions
+    }
+  };
+};
+
+// Handle background messages
+messaging.onBackgroundMessage((payload) => {
+  console.log('Background message received:', payload);
+  
+  const { title, options } = createNotificationOptions(payload);
+  
+  console.log('Showing notification:', title);
+  return self.registration.showNotification(title, options);
+});
+
+// Handle push event directly (more reliable)
+self.addEventListener('push', function(event) {
+  console.log('Push event received:', event);
+  
+  if (!event.data) {
+    console.log('Push event has no data');
+    return;
+  }
+  
+  try {
+    const payload = event.data.json();
+    console.log('Push payload:', payload);
     
-    console.log('🔔 Showing push notification:', notificationTitle);
+    const { title, options } = createNotificationOptions(payload);
+    
+    console.log('Showing push notification:', title);
     
     event.waitUntil(
-      self.registration.showNotification(notificationTitle, notificationOptions)
+      self.registration.showNotification(title, options)
     );
   } catch (error) {
-    console.error('❌ Error handling push event:', error);
+    console.error('Error handling push event:', error);
   }
 });
 
-// ✅ IMPROVED: Handle notification click
+// Handle notification click
 self.addEventListener('notificationclick', (event) => {
-  console.log('🔔 Notification clicked:', event);
+  console.log('Notification clicked:', event);
   
   event.notification.close();
   
@@ -92,7 +120,7 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
   
-  // Determine URL
+  // Determine target URL
   let targetUrl = '/';
   
   if (event.notification.data) {
@@ -100,14 +128,14 @@ self.addEventListener('notificationclick', (event) => {
     
     if (data.click_action) {
       targetUrl = data.click_action;
-    } else if (data.type === 'status_update' || data.type === 'new_response') {
+    } else if (data.type === 'status_update' || data.type === 'admin_response') {
       targetUrl = `/complaints/${data.complaint_id}`;
     } else if (data.type === 'new_complaint') {
       targetUrl = `/admin/complaints`;
     }
   }
   
-  console.log('🔗 Opening URL:', targetUrl);
+  console.log('Opening URL:', targetUrl);
   
   // Open URL
   event.waitUntil(
@@ -127,19 +155,30 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// ✅ Service worker activation
+// Handle foreground notifications from main thread
+self.addEventListener('message', (event) => {
+  console.log('Message from client:', event.data);
+  
+  if (event.data.action === 'showForegroundNotification') {
+    const payload = {
+      notification: event.data.notification,
+      data: event.data.data
+    };
+    
+    const { title, options } = createNotificationOptions(payload);
+    
+    self.registration.showNotification(title, options);
+  }
+});
+
+// Service worker activation
 self.addEventListener('activate', (event) => {
-  console.log('✅ Service worker activated');
+  console.log('Service worker activated');
   event.waitUntil(clients.claim());
 });
 
-// ✅ Service worker installation
+// Service worker installation
 self.addEventListener('install', (event) => {
-  console.log('🔧 Service worker installing...');
+  console.log('Service worker installing...');
   self.skipWaiting();
-});
-
-// ✅ NEW: Log all messages for debugging
-self.addEventListener('message', (event) => {
-  console.log('📨 Message from client:', event.data);
 });

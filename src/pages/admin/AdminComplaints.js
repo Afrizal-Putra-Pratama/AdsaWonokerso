@@ -53,7 +53,7 @@ function AdminComplaints() {
   const [showNavbar, setShowNavbar] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
-  // ✅ Get today's date in YYYY-MM-DD format
+  // Get today's date in YYYY-MM-DD format
   const getTodayDate = () => {
     const today = new Date();
     const year = today.getFullYear();
@@ -125,7 +125,7 @@ function AdminComplaints() {
     setCurrentPage(1);
   };
 
-  // ✅ UPDATED: Handle filter change with date validation
+  // UPDATED: Handle filter change with date validation
   const handleFilterChange = (field, value) => {
     if (field === 'date_from') {
       // If tanggal mulai changes, clear tanggal akhir if it's before new start date
@@ -360,7 +360,7 @@ function AdminComplaints() {
                   </p>
                 </div>
 
-                {/* ✅ TANGGAL AKHIR - Min: date_from, Max: Today */}
+                {/* TANGGAL AKHIR - Min: date_from, Max: Today */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                     Tanggal Akhir

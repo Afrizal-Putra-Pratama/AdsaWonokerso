@@ -46,85 +46,90 @@ function AdminLogin() {
   }, []);
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
+  e.preventDefault();
+  setError('');
+  setLoading(true);
 
-    console.log('🔵 Attempting admin login...');
+  console.log('🔵 Attempting admin login...');
 
-    if (!email.trim() || !password.trim()) {
-      setError('Email dan password wajib diisi');
-      setLoading(false);
-      return;
-    }
+  if (!email.trim() || !password.trim()) {
+    setError('Email dan password wajib diisi');
+    setLoading(false);
+    return;
+  }
 
-    try {
-      const response = await adminAPI.login(email.trim(), password);
-      
-      console.log('📥 Login response:', response);
+  try {
+    const response = await adminAPI.login(email.trim(), password);
+    
+    console.log('📥 Login response:', response);
 
-      if (response.success) {
-        if (rememberMe) {
-          localStorage.setItem('remembered_admin_email', email);
-          localStorage.setItem('remembered_admin_password', btoa(password));
-          console.log('💾 Admin credentials saved');
-        } else {
-          localStorage.removeItem('remembered_admin_email');
-          localStorage.removeItem('remembered_admin_password');
-          console.log('🗑️ Admin credentials removed');
-        }
-
-        localStorage.setItem('admin_token', response.token);
-        localStorage.setItem('admin_data', JSON.stringify(response.admin));
-        console.log('✅ Admin login successful');
-        
-        setTimeout(async () => {
-          try {
-            console.log('🔔 Requesting admin notification permission...');
-            
-            const fcmToken = await requestNotificationPermission();
-            
-            if (fcmToken) {
-              console.log('🔑 Admin FCM Token received:', fcmToken.substring(0, 30) + '...');
-              
-              const API_URL = process.env.REACT_APP_API_URL || 'http://localhost/aduan-desa/api';
-              
-              const saveResponse = await fetch(`${API_URL}/admin/save-fcm-token.php`, {
-                method: 'POST',
-                headers: {
-                  'Authorization': 'Bearer ' + response.token,
-                  'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ fcm_token: fcmToken })
-              });
-              
-              const saveResult = await saveResponse.json();
-              
-              if (saveResult.success) {
-                console.log('✅ Admin FCM token saved to backend');
-              } else {
-                console.error('❌ Failed to save admin FCM token:', saveResult.message);
-              }
-            } else {
-              console.log('ℹ️ FCM not available - requires HTTPS or localhost');
-            }
-          } catch (error) {
-            console.warn('⚠️ Error requesting admin notification (non-critical):', error.message);
-          }
-        }, 1000);
-        
-        navigate('/admin/dashboard');
+    if (response.success) {
+      // ✅ 1. SAVE CREDENTIALS DULU (kalau remember me)
+      if (rememberMe) {
+        localStorage.setItem('remembered_admin_email', email);
+        localStorage.setItem('remembered_admin_password', btoa(password));
+        console.log('💾 Admin credentials saved');
       } else {
-        console.log('❌ Login failed:', response.message);
-        setError(response.message || 'Email atau password salah');
+        localStorage.removeItem('remembered_admin_email');
+        localStorage.removeItem('remembered_admin_password');
+        console.log('🗑️ Admin credentials removed');
       }
-    } catch (error) {
-      console.error('❌ Login error:', error);
-      setError('Terjadi kesalahan saat login. Silakan coba lagi.');
-    } finally {
-      setLoading(false);
+
+      // ✅ 2. SAVE TOKEN & USER DATA DULU (PENTING!)
+      localStorage.setItem('admin_token', response.token);
+      localStorage.setItem('admin_data', JSON.stringify(response.admin));
+      console.log('✅ Admin token saved to localStorage');
+      
+      // ✅ 3. BARU REQUEST & SAVE FCM TOKEN (sekarang token udah ada)
+      try {
+        console.log('🔔 Requesting admin notification permission...');
+        
+        const fcmToken = await requestNotificationPermission();
+        
+        if (fcmToken) {
+          console.log('🔑 Admin FCM Token received:', fcmToken.substring(0, 30) + '...');
+          
+          const API_URL = process.env.REACT_APP_API_URL;
+          
+          const saveResponse = await fetch(`${API_URL}/admin/save-fcm-token.php`, {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer ' + response.token,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ fcm_token: fcmToken })
+          });
+          
+          const saveResult = await saveResponse.json();
+          
+          if (saveResult.success) {
+            console.log('✅ Admin FCM token saved to backend');
+          } else {
+            console.error('❌ Failed to save admin FCM token:', saveResult.message);
+          }
+        } else {
+          console.log('ℹ️ FCM not available - requires HTTPS or localhost');
+        }
+      } catch (error) {
+        console.warn('⚠️ Error requesting admin notification (non-critical):', error.message);
+      }
+      
+      // ✅ 4. REDIRECT KE DASHBOARD
+      console.log('✅ Admin login successful');
+      navigate('/admin/dashboard');
+      
+    } else {
+      console.log('❌ Login failed:', response.message);
+      setError(response.message || 'Email atau password salah');
     }
-  };
+  } catch (error) {
+    console.error('❌ Login error:', error);
+    setError('Terjadi kesalahan saat login. Silakan coba lagi.');
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800 flex items-center justify-center p-4 transition-colors">

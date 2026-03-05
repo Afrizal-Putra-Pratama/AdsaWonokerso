@@ -1,20 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { categoriesAPI, complaintsAPI } from '../services/apiService';
 import Button from '../components/common/Button';
 import { useToast } from '../components/common/Toast';
-import { FiArrowLeft, FiAlertCircle, FiCheckCircle, FiX, FiMapPin, FiTrash2, FiCamera, FiImage, FiRotateCw } from 'react-icons/fi';
+import { FiArrowLeft, FiAlertCircle, FiCheckCircle, FiX, FiMapPin, FiTrash2, FiCamera, FiImage } from 'react-icons/fi';
 import LocationPicker from '../components/LocationPicker';
-import Webcam from 'react-webcam';
-
 
 const DRAFT_KEY = 'complaint_draft';
-
 
 function CreateComplaint() {
   const navigate = useNavigate();
   const toast = useToast();
-  const webcamRef = useRef(null);
   
   const [categories, setCategories] = useState([]);
   const [formData, setFormData] = useState({
@@ -34,28 +30,19 @@ function CreateComplaint() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
   
-  // 🆕 STATE UNTUK DUPLICATE DETECTION
+  // STATE UNTUK DUPLICATE DETECTION
   const [showDuplicateModal, setShowDuplicateModal] = useState(false);
   const [similarComplaints, setSimilarComplaints] = useState([]);
   const [checkingDuplicate, setCheckingDuplicate] = useState(false);
-  
-  // Webcam state
-  const [showWebcam, setShowWebcam] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [facingMode, setFacingMode] = useState('user');
-
 
   // Navbar scroll state
   const [showNavbar, setShowNavbar] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
-
   useEffect(() => {
     fetchCategories();
     loadDraft();
-    detectMobile();
   }, []);
-
 
   useEffect(() => {
     if (draftLoaded) {
@@ -63,8 +50,6 @@ function CreateComplaint() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData, coordinates, draftLoaded]);
-
-
 
   useEffect(() => {
     const handleScroll = () => {
@@ -84,22 +69,12 @@ function CreateComplaint() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [lastScrollY]);
 
-
-  const detectMobile = () => {
-    const userAgent = navigator.userAgent.toLowerCase();
-    const mobileKeywords = ['android', 'iphone', 'ipad', 'ipod', 'mobile'];
-    const isMobileDevice = mobileKeywords.some(keyword => userAgent.includes(keyword));
-    setIsMobile(isMobileDevice);
-  };
-
-
   const fetchCategories = async () => {
     const response = await categoriesAPI.getList();
     if (response.success) {
       setCategories(response.data || response.categories || []);
     }
   };
-
 
   const loadDraft = () => {
     try {
@@ -115,7 +90,7 @@ function CreateComplaint() {
           setCoordinates(draft.coordinates);
         }
         
-        console.log('✅ Draft loaded from localStorage');
+        console.log('Draft loaded from localStorage');
       }
     } catch (error) {
       console.error('Error loading draft:', error);
@@ -123,7 +98,6 @@ function CreateComplaint() {
       setDraftLoaded(true);
     }
   };
-
 
   const saveDraft = () => {
     try {
@@ -139,118 +113,72 @@ function CreateComplaint() {
     }
   };
 
-
   const clearDraft = () => {
     localStorage.removeItem(DRAFT_KEY);
-    console.log('✅ Draft cleared');
+    console.log(' Draft cleared');
   };
-
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-
   const handleLocationSelect = (position) => {
-    console.log('📍 Location selected:', position);
+    console.log(' Location selected:', position);
     setCoordinates(position);
   };
 
-
   const handleResetCoordinates = () => {
-    console.log('🗑️ Resetting coordinates');
+    console.log(' Resetting coordinates');
     setCoordinates(null);
     setShowMap(false);
     setTimeout(() => setShowMap(true), 100);
   };
 
-
+  // Universal photo handler (HP camera + galeri + laptop)
   const handlePhotoChange = (e) => {
-    const files = Array.from(e.target.files);
+    const files = Array.from(e.target.files || []);
     
-    if (photos.length + files.length > 5) {
-      toast.error('❌ Maksimal 5 foto');
+    console.log(' Photo input:', {
+      filesCount: files.length,
+      source: e.target.id,
+      files: files.map(f => ({ name: f.name, size: f.size, type: f.type }))
+    });
+
+    if (!files || files.length === 0) {
+      console.warn(' No files selected');
       return;
     }
 
-
+    // VALIDASI UNIVERSAL (HP + Laptop)
     for (let file of files) {
-      if (file.size > 5242880) {
-        toast.error('❌ Ukuran foto maksimal 5MB');
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error(`File "${file.name}" terlalu besar (max 5MB)`);
+        return;
+      }
+      if (!file.type.startsWith('image/')) {
+        toast.error(`Format tidak didukung: ${file.type}`);
         return;
       }
     }
 
-
-    setPhotos([...photos, ...files]);
-    
-    const newPreviews = files.map(file => URL.createObjectURL(file));
-    setPhotoPreviews([...photoPreviews, ...newPreviews]);
-    
-    toast.success(`✅ ${files.length} foto berhasil ditambahkan`);
-  };
-
-
-  const handleWebcamCapture = () => {
-    if (!webcamRef.current) {
-      toast.error('❌ Webcam tidak tersedia');
+    //  LIMIT 5 FOTO
+    if (photos.length + files.length > 5) {
+      toast.error('Maksimal 5 foto');
       return;
     }
 
-
-    try {
-      const imageSrc = webcamRef.current.getScreenshot();
-      
-      if (!imageSrc) {
-        toast.error('❌ Gagal mengambil foto');
-        return;
-      }
-
-
-      fetch(imageSrc)
-        .then(res => res.blob())
-        .then(blob => {
-          const file = new File([blob], `photo_${Date.now()}.jpg`, { 
-            type: 'image/jpeg' 
-          });
-          
-          if (photos.length >= 5) {
-            toast.error('❌ Maksimal 5 foto');
-            return;
-          }
-
-
-          setPhotos([...photos, file]);
-          const preview = URL.createObjectURL(file);
-          setPhotoPreviews([...photoPreviews, preview]);
-          
-          setShowWebcam(false);
-          toast.success('✅ Foto berhasil diambil');
-        })
-        .catch(err => {
-          console.error('Webcam capture error:', err);
-          toast.error('❌ Gagal memproses foto');
-        });
-    } catch (error) {
-      console.error('Webcam error:', error);
-      toast.error('❌ Gagal mengambil foto dari webcam');
-    }
+    // TAMBAH FOTO
+    setPhotos(prev => [...prev, ...files]);
+    
+    // GENERATE PREVIEWS
+    const newPreviews = files.map(file => URL.createObjectURL(file));
+    setPhotoPreviews(prev => [...prev, ...newPreviews]);
+    
+    toast.success(` ${files.length} foto ditambahkan`);
+    
+    // RESET INPUT
+    e.target.value = '';
   };
-
-
-  const handleCameraClick = () => {
-    if (isMobile) {
-      document.getElementById('camera-input-mobile').click();
-    } else {
-      setShowWebcam(true);
-    }
-  };
-
-
-  const switchCamera = () => {
-    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
-  };
-
 
   const removePhoto = (index) => {
     const newPhotos = photos.filter((_, i) => i !== index);
@@ -261,37 +189,42 @@ function CreateComplaint() {
     setPhotos(newPhotos);
     setPhotoPreviews(newPreviews);
     
-    toast.info('🗑️ Foto dihapus');
+    toast.info(' Foto dihapus');
   };
 
-
-  // 🆕 UPDATED: Handle form submit dengan duplicate check
+  // Handle form submit dengan duplicate check
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    
+
     if (!formData.category_id) {
       setError('Pilih kategori terlebih dahulu');
-      toast.error('❌ Pilih kategori terlebih dahulu');
+      toast.error(' Pilih kategori terlebih dahulu');
       return;
     }
-    
-    // 🔍 Check duplicate sebelum menampilkan confirm modal
+
+    //  Check duplicate sebelum menampilkan confirm modal
     setCheckingDuplicate(true);
-    
+
     try {
       const duplicateCheck = await complaintsAPI.checkDuplicate({
         title: formData.title,
         description: formData.description
       });
       
-      console.log('🔍 Duplicate check result:', duplicateCheck);
-      
+      console.log(' Duplicate check result:', duplicateCheck);
+
       if (duplicateCheck.success && duplicateCheck.isDuplicate) {
-        // Ditemukan pengaduan serupa - tampilkan warning
-        setSimilarComplaints(duplicateCheck.similar_complaints);
+        // SAFE: TRY ALL POSSIBLE FIELD NAMES
+        const similarList = duplicateCheck.similarcomplaints || 
+                           duplicateCheck.similarComplaints || 
+                           duplicateCheck.similar_complaints ||
+                           duplicateCheck.duplicates || 
+                           [];
+
+        setSimilarComplaints(similarList);
         setShowDuplicateModal(true);
-        toast.info('⚠️ Ditemukan pengaduan serupa');
+        toast.info(' Ditemukan pengaduan serupa');
       } else {
         // Tidak ada duplikat - lanjut ke confirm
         setShowConfirmModal(true);
@@ -299,19 +232,17 @@ function CreateComplaint() {
     } catch (error) {
       console.error('Duplicate check error:', error);
       // Jika check gagal, tetap izinkan submit
-      toast.warning('⚠️ Tidak dapat mengecek duplikat, melanjutkan...');
+      toast.warning(' Tidak dapat mengecek duplikat, melanjutkan...');
       setShowConfirmModal(true);
     } finally {
       setCheckingDuplicate(false);
     }
   };
 
-
   const handleConfirmSubmit = async () => {
     setShowConfirmModal(false);
     setLoading(true);
     setError('');
-
 
     try {
       const formDataToSend = new FormData();
@@ -330,38 +261,33 @@ function CreateComplaint() {
         formDataToSend.append('photos[]', photo);
       });
 
-
-      console.log('📤 Submitting complaint via complaintsAPI...');
+      console.log(' Submitting complaint via complaintsAPI...');
       
       const response = await complaintsAPI.create(formDataToSend);
 
-
-      console.log('📥 Response:', response);
-
+      console.log(' Response:', response);
 
       if (response.success) {
         clearDraft();
-        toast.success('✅ Pengaduan berhasil dibuat!');
+        toast.success(' Pengaduan berhasil dibuat!');
         setTimeout(() => navigate('/complaints'), 1500);
       } else {
-        toast.error('❌ ' + (response.message || 'Gagal membuat pengaduan'));
+        toast.error('Maaf ' + (response.message || 'Gagal membuat pengaduan'));
         setError(response.message || 'Gagal membuat pengaduan');
       }
     } catch (err) {
       console.error('Submit error:', err);
-      toast.error('❌ Gagal membuat pengaduan. Silakan coba lagi.');
+      toast.error('Gagal membuat pengaduan. Silakan coba lagi.');
       setError('Gagal membuat pengaduan. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
   };
 
-
   const getCategoryName = () => {
     const cat = categories.find(c => c.id === parseInt(formData.category_id));
     return cat ? cat.name : '-';
   };
-
 
   const getPriorityLabel = () => {
     const labels = {
@@ -371,7 +297,6 @@ function CreateComplaint() {
     };
     return labels[formData.priority] || formData.priority;
   };
-
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-900 transition-colors">
@@ -397,10 +322,7 @@ function CreateComplaint() {
           <div className="w-20 md:w-28"></div>
         </div>
       </nav>
-
-
       <div className="h-16"></div>
-
 
       <div className="max-w-3xl mx-auto px-4 py-8">
         <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl shadow-md p-6 md:p-8 transition-colors">
@@ -411,13 +333,11 @@ function CreateComplaint() {
             </div>
           )}
 
-
           <div className="mb-8 p-4 bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-200 dark:border-blue-800 rounded-xl transition-colors">
             <p className="text-sm text-blue-800 dark:text-blue-200">
               <strong>Info:</strong> Data form akan tersimpan otomatis. Anda dapat melanjutkan mengisi form kapan saja.
             </p>
           </div>
-
 
           <form onSubmit={handleFormSubmit} className="space-y-6">
             {/* Kategori */}
@@ -447,7 +367,6 @@ function CreateComplaint() {
               </select>
             </div>
 
-
             {/* Judul */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
@@ -463,7 +382,6 @@ function CreateComplaint() {
                 className="w-full px-4 py-3 border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
-
 
             {/* Deskripsi */}
             <div>
@@ -481,7 +399,6 @@ function CreateComplaint() {
               ></textarea>
             </div>
 
-
             {/* Lokasi */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
@@ -497,7 +414,6 @@ function CreateComplaint() {
               />
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">Opsional - Alamat lengkap lokasi pengaduan</p>
             </div>
-
 
             {/* Map Section */}
             <div>
@@ -529,7 +445,6 @@ function CreateComplaint() {
                 </div>
               </div>
 
-
               {showMap && (
                 <div className="mt-3 border-2 border-slate-300 dark:border-slate-600 rounded-xl overflow-hidden relative z-0">
                   <LocationPicker 
@@ -539,7 +454,6 @@ function CreateComplaint() {
                   />
                 </div>
               )}
-
 
               {coordinates && (
                 <div className="mt-3 p-3 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800 rounded-lg flex items-center justify-between">
@@ -561,27 +475,19 @@ function CreateComplaint() {
               )}
             </div>
 
-
-            {/* Upload Foto */}
+            {/* ? FIXED: Upload Foto */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3">
                 Upload Foto Bukti
               </label>
-              
+
+              {/* PREVIEWS */}
               {photoPreviews.length > 0 && (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
                   {photoPreviews.map((preview, index) => (
                     <div key={index} className="relative group">
-                      <img 
-                        src={preview} 
-                        alt={`Preview ${index + 1}`}
-                        className="w-full h-32 object-cover rounded-lg border-2 border-slate-200 dark:border-slate-700"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removePhoto(index)}
-                        className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition shadow-md"
-                      >
+                      <img src={preview} alt={`Preview ${index + 1}`} className="w-full h-32 object-cover rounded-lg border-2 border-slate-200 dark:border-slate-700" />
+                      <button type="button" onClick={() => removePhoto(index)} className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition shadow-md">
                         <FiX size={16} />
                       </button>
                     </div>
@@ -589,67 +495,62 @@ function CreateComplaint() {
                 </div>
               )}
 
-
+              {/* BUTTONS - MAX 5 FOTO */}
               {photos.length < 5 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={handleCameraClick}
-                    className="flex flex-col items-center justify-center px-4 py-8 border-2 border-dashed border-indigo-300 dark:border-indigo-600 rounded-xl hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition group"
+                  
+                  {/*  KAMERA - Deteksi device */}
+                  <label 
+                    htmlFor="camera-input" 
+                    className="flex flex-col items-center justify-center px-4 py-8 border-2 border-dashed border-indigo-300 dark:border-indigo-600 rounded-xl cursor-pointer hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all group"
                   >
                     <div className="text-center">
                       <div className="w-14 h-14 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
                         <FiCamera className="text-indigo-600 dark:text-indigo-400" size={24} />
                       </div>
-                      <p className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-1">
-                        Ambil Foto
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {isMobile ? 'Buka kamera' : 'Buka webcam'}
-                      </p>
+                      <p className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-1">Ambil Foto</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Kamera</p>
                     </div>
-                  </button>
+                  </label>
 
-
-                  <input
-                    id="camera-input-mobile"
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    multiple
-                    onChange={handlePhotoChange}
-                    className="hidden"
-                  />
-
-
-                  <label className="flex flex-col items-center justify-center px-4 py-8 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl cursor-pointer hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition group">
+                  {/*  GALERI */}
+                  <label 
+                    htmlFor="gallery-input" 
+                    className="flex flex-col items-center justify-center px-4 py-8 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl cursor-pointer hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition group"
+                  >
                     <div className="text-center">
                       <div className="w-14 h-14 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
                         <FiImage className="text-slate-600 dark:text-slate-400" size={24} />
                       </div>
-                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Dari Galeri
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Pilih foto
-                      </p>
+                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Dari Galeri</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Pilih file</p>
                     </div>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handlePhotoChange}
-                      className="hidden"
-                    />
                   </label>
                 </div>
               )}
-              
+
+              {/* ? INPUT FILES - HP Camera + Laptop Camera + Galeri */}
+              <input 
+                id="camera-input" 
+                type="file" 
+                accept="image/*" 
+                capture="environment" 
+                onChange={handlePhotoChange} 
+                className="hidden" 
+              />
+              <input 
+                id="gallery-input" 
+                type="file" 
+                accept="image/*" 
+                multiple 
+                onChange={handlePhotoChange} 
+                className="hidden" 
+              />
+
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 text-center">
-                PNG, JPG maksimal 5MB · Maksimal 5 foto
+                PNG, JPG maksimal 5MB Maksimal 5 foto
               </p>
             </div>
-
 
             {/* Prioritas */}
             <div>
@@ -688,8 +589,7 @@ function CreateComplaint() {
               </select>
             </div>
 
-
-            {/* 🆕 UPDATED: Submit button dengan loading state untuk duplicate check */}
+            {/* ? Submit button */}
             <div className="pt-4">
               <Button
                 type="submit"
@@ -698,91 +598,14 @@ function CreateComplaint() {
                 size="lg"
                 loading={loading || checkingDuplicate}
               >
-                {checkingDuplicate ? 'Memeriksa Duplikat...' : 'Kirim Pengaduan'}
+                {checkingDuplicate  ?'Memeriksa Duplikat...' : 'Kirim Pengaduan'}
               </Button>
             </div>
           </form>
         </div>
       </div>
 
-
-      {/* ✅ WEBCAM MODAL */}
-      {showWebcam && (
-        <div className="fixed inset-0 bg-black bg-opacity-95 z-50 flex items-center justify-center p-2 sm:p-4 animate-fadeIn">
-          <div className="w-full max-w-2xl bg-slate-900 rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl animate-scaleIn">
-            <div className="bg-slate-800 px-4 sm:px-6 py-3 sm:py-4 flex justify-between items-center">
-              <h3 className="text-white font-semibold text-base sm:text-lg">Ambil Foto</h3>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={switchCamera}
-                  className="w-9 h-9 flex items-center justify-center bg-slate-700 hover:bg-slate-600 rounded-lg transition text-white"
-                  title="Ganti kamera"
-                >
-                  <FiRotateCw size={18} />
-                </button>
-                <button
-                  onClick={() => setShowWebcam(false)}
-                  className="w-9 h-9 flex items-center justify-center bg-slate-700 hover:bg-slate-600 rounded-lg transition text-white"
-                >
-                  <FiX size={20} />
-                </button>
-              </div>
-            </div>
-
-
-            <div className="relative bg-black" style={{ aspectRatio: '16/9', maxHeight: '65vh' }}>
-              <Webcam
-                ref={webcamRef}
-                audio={false}
-                screenshotFormat="image/jpeg"
-                videoConstraints={{
-                  width: { ideal: 1280 },
-                  height: { ideal: 720 },
-                  facingMode: facingMode
-                }}
-                className="w-full h-full object-cover"
-                onUserMediaError={(err) => {
-                  console.error('Webcam error:', err);
-                  toast.error('❌ Tidak dapat mengakses webcam');
-                  setShowWebcam(false);
-                }}
-              />
-              
-              <div className="absolute inset-0 pointer-events-none">
-                <div className="absolute inset-4 sm:inset-8 border-2 border-white/20 rounded-lg"></div>
-                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-white/50 rounded-full"></div>
-              </div>
-            </div>
-
-
-            <div className="bg-slate-800 px-4 sm:px-6 py-4 flex justify-center gap-2 sm:gap-3">
-              <button
-                onClick={() => setShowWebcam(false)}
-                className="px-5 sm:px-6 py-2.5 sm:py-3 bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium rounded-lg transition"
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleWebcamCapture}
-                className="px-6 sm:px-8 py-2.5 sm:py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition flex items-center gap-2 shadow-lg"
-              >
-                <FiCamera size={18} />
-                Ambil Foto
-              </button>
-            </div>
-
-
-            <div className="bg-slate-800 px-4 sm:px-6 pb-3 pt-1">
-              <p className="text-xs text-slate-400 text-center">
-                Pastikan pencahayaan cukup untuk hasil foto yang baik
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-
-      {/* 🆕 DUPLICATE WARNING MODAL */}
+      {/* ? DUPLICATE WARNING MODAL */}
       {showDuplicateModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 z-50 flex items-center justify-center p-4 animate-fadeIn overflow-y-auto">
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-3xl w-full my-8 relative animate-scaleIn transition-colors max-h-[90vh] overflow-y-auto">
@@ -802,12 +625,12 @@ function CreateComplaint() {
                   Pengaduan Serupa Ditemukan
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400">
-                  Sistem mendeteksi ada {similarComplaints.length} pengaduan yang mirip dengan pengaduan Anda
+                  Sistem mendeteksi ada {Array.isArray(similarComplaints) ? similarComplaints.length : 0} pengaduan yang mirip dengan pengaduan Anda
                 </p>
               </div>
 
               <div className="space-y-4 mb-6">
-                {similarComplaints.map((complaint, index) => (
+                {(Array.isArray(similarComplaints) ? similarComplaints : []).map((complaint) => (
                   <div 
                     key={complaint.id}
                     className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-orange-300 dark:hover:border-orange-700 transition-colors"
@@ -839,12 +662,10 @@ function CreateComplaint() {
                       </div>
                       
                       <button
-                        onClick={() => {
-                          navigate(`/complaints/${complaint.id}`);
-                        }}
+                        onClick={() => navigate(`/complaints/${complaint.id}`)}
                         className="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold"
                       >
-                        Lihat Detail →
+                        Lihat Detail ?
                       </button>
                     </div>
                   </div>
@@ -883,7 +704,6 @@ function CreateComplaint() {
         </div>
       )}
 
-
       {/* Confirm Modal */}
       {showConfirmModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 z-50 flex items-center justify-center p-4 animate-fadeIn overflow-y-auto">
@@ -895,7 +715,6 @@ function CreateComplaint() {
               <FiX size={20} className="text-slate-600 dark:text-slate-300" />
             </button>
 
-
             <div className="p-8">
               <div className="text-center mb-6">
                 <div className="w-16 h-16 bg-indigo-100 dark:bg-indigo-900/30 rounded-2xl flex items-center justify-center mx-auto mb-4">
@@ -905,25 +724,21 @@ function CreateComplaint() {
                 <p className="text-slate-600 dark:text-slate-400">Pastikan data sudah benar sebelum mengirim</p>
               </div>
 
-
               <div className="space-y-4 max-h-96 overflow-y-auto">
                 <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl">
                   <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Kategori</p>
                   <p className="text-base font-bold text-slate-800 dark:text-slate-100">{getCategoryName()}</p>
                 </div>
 
-
                 <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl">
                   <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Judul</p>
                   <p className="text-base font-bold text-slate-800 dark:text-slate-100">{formData.title}</p>
                 </div>
 
-
                 <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl">
                   <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Deskripsi</p>
                   <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line">{formData.description}</p>
                 </div>
-
 
                 {formData.location && (
                   <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl">
@@ -932,7 +747,6 @@ function CreateComplaint() {
                   </div>
                 )}
 
-
                 {coordinates && (
                   <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl">
                     <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Koordinat</p>
@@ -940,46 +754,28 @@ function CreateComplaint() {
                   </div>
                 )}
 
-
                 <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl">
                   <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Tingkat Urgensi</p>
                   <p className="text-base font-bold text-slate-800 dark:text-slate-100">{getPriorityLabel()}</p>
                 </div>
-
 
                 {photoPreviews.length > 0 && (
                   <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl">
                     <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-3">Foto Bukti ({photoPreviews.length})</p>
                     <div className="grid grid-cols-3 gap-2">
                       {photoPreviews.map((preview, index) => (
-                        <img 
-                          key={index}
-                          src={preview} 
-                          alt={`Preview ${index + 1}`}
-                          className="w-full h-20 object-cover rounded-lg border-2 border-slate-200 dark:border-slate-700"
-                        />
+                        <img key={index} src={preview} alt={`Preview ${index + 1}`} className="w-full h-20 object-cover rounded-lg border-2 border-slate-200 dark:border-slate-700" />
                       ))}
                     </div>
                   </div>
                 )}
               </div>
 
-
               <div className="mt-6 flex gap-3">
-                <Button
-                  onClick={() => setShowConfirmModal(false)}
-                  disabled={loading}
-                  variant="secondary"
-                  className="flex-1"
-                >
+                <Button onClick={() => setShowConfirmModal(false)} disabled={loading} variant="secondary" className="flex-1">
                   Edit Lagi
                 </Button>
-                <Button
-                  onClick={handleConfirmSubmit}
-                  loading={loading}
-                  variant="primary"
-                  className="flex-1"
-                >
+                <Button onClick={handleConfirmSubmit} loading={loading} variant="primary" className="flex-1">
                   Ya, Kirim Sekarang
                 </Button>
               </div>
@@ -987,7 +783,6 @@ function CreateComplaint() {
           </div>
         </div>
       )}
-
 
       {/* Priority Tooltip Modal */}
       {showPriorityTooltip && (
@@ -999,34 +794,23 @@ function CreateComplaint() {
             >
               <FiX size={20} className="text-slate-600 dark:text-slate-300" />
             </button>
-            
-            <div>
-              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-5">Panduan Tingkat Urgensi</h3>
-              
-              <div className="space-y-4">
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/30 border-2 border-slate-200 dark:border-slate-700 rounded-xl">
-                  <h4 className="font-bold text-slate-800 dark:text-slate-200 mb-1">Rendah</h4>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">Tidak mendesak, bisa ditangani dalam waktu seminggu atau lebih</p>
-                </div>
-                
-                <div className="p-4 bg-orange-50 dark:bg-orange-900/20 border-2 border-orange-200 dark:border-orange-800 rounded-xl">
-                  <h4 className="font-bold text-orange-800 dark:text-orange-200 mb-1">Sedang</h4>
-                  <p className="text-sm text-orange-700 dark:text-orange-300">Perlu penanganan dalam 2-3 hari</p>
-                </div>
-                
-                <div className="p-4 bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 rounded-xl">
-                  <h4 className="font-bold text-red-800 dark:text-red-200 mb-1">Tinggi</h4>
-                  <p className="text-sm text-red-700 dark:text-red-300">Sangat mendesak, perlu ditangani dalam 24 jam</p>
-                </div>
+            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-5">Panduan Tingkat Urgensi</h3>
+            <div className="space-y-4">
+              <div className="p-4 bg-slate-50 dark:bg-slate-900/30 border-2 border-slate-200 dark:border-slate-700 rounded-xl">
+                <h4 className="font-bold text-slate-800 dark:text-slate-200 mb-1">Rendah</h4>
+                <p className="text-sm text-slate-600 dark:text-slate-400">Tidak mendesak, bisa ditangani dalam waktu seminggu atau lebih</p>
               </div>
-
-
-              <Button
-                onClick={() => setShowPriorityTooltip(false)}
-                variant="primary"
-                fullWidth
-                className="mt-6"
-              >
+              <div className="p-4 bg-orange-50 dark:bg-orange-900/20 border-2 border-orange-200 dark:border-orange-800 rounded-xl">
+                <h4 className="font-bold text-orange-800 dark:text-orange-200 mb-1">Sedang</h4>
+                <p className="text-sm text-orange-700 dark:text-orange-300">Perlu penanganan dalam 2-3 hari</p>
+              </div>
+              <div className="p-4 bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 rounded-xl">
+                <h4 className="font-bold text-red-800 dark:text-red-200 mb-1">Tinggi</h4>
+                <p className="text-sm text-red-700 dark:text-red-300">Sangat mendesak, perlu ditangani dalam 24 jam</p>
+              </div>
+            </div>
+            <div>
+              <Button onClick={() => setShowPriorityTooltip(false)} variant="primary" fullWidth className="mt-6">
                 Mengerti
               </Button>
             </div>
@@ -1036,6 +820,5 @@ function CreateComplaint() {
     </div>
   );
 }
-
 
 export default CreateComplaint;

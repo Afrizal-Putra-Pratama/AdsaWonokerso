@@ -206,7 +206,7 @@ function AdminComplaintsMap() {
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Selesai</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded-full bg-red-500 border-2 border-white shadow-sm"></div>
+              <div className="w-4 h-4 rounded-full bg-white border-2 border-white shadow-sm"></div>
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Ditolak</span>
             </div>
           </div>
@@ -311,7 +311,7 @@ function AdminComplaintsMap() {
                         </li>
                         <li className="flex items-start gap-2">
                           <span className="text-indigo-600 dark:text-indigo-400 font-bold text-lg">•</span>
-                          <span><strong>Warna marker:</strong> 🟡 Menunggu, 🔵 Diproses, 🟢 Selesai, 🔴 Ditolak</span>
+                          <span><strong>Warna marker:</strong> 🟡 Menunggu, 🔵 Diproses, 🟢 Selesai,  Ditolak</span>
                         </li>
                         <li className="flex items-start gap-2">
                           <span className="text-indigo-600 dark:text-indigo-400 font-bold text-lg">•</span>
